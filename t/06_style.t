@@ -27,8 +27,8 @@ my %other = (
 
 # The default style of each
 my %default = (
-    pandoc          => 'pygments',
-    skylighting     => 'pygments',
+    pandoc          => 'ajisai',
+    skylighting     => 'ajisai',
     sourcehighlight => 'esc',
 );
 
@@ -124,6 +124,36 @@ SKIP: {
         my($by_file) = Text::ANSI::Highlight->new($name, style => $file)->highlight([ c => $code ]);
         like $by_file, qr/\e\[[\d;]*[1-9]/, "$name: a theme file, colored";
         is $by_file, $by_name, "$name: as the style it was printed from";
+    }
+}
+
+# ajisai, the style of this module: pygments without the colors which
+# are yellow (33) in the 16 colors of the terminal, those of the
+# attributes and the preprocessor, which are hard to read on a light
+# background.  It is the default of pandoc and skylighting.
+SKIP: {
+    my @sky = grep { /pandoc|skylighting/ } @highlighter;
+    skip 'neither pandoc nor skylighting is installed', 1 unless @sky;
+    my @code = (
+        [ c    => "#include <stdio.h>\nint main() { return 0; }\n" ],
+        [ yaml => "name: install tools\ndescription: 'the tools'\n" ],
+    );
+    my $theme = Text::ANSI::Highlight::skylighting::theme('ajisai');
+    ok $theme && -f $theme, 'the theme file of ajisai is there';
+    is Text::ANSI::Highlight::skylighting::theme('pygments'), undef,
+        'pygments is not a theme file of this module';
+    for my $name (@sky) {
+        my @pygments = Text::ANSI::Highlight->new("$name:pygments")->highlight(@code);
+        my @ajisai = Text::ANSI::Highlight->new("$name:ajisai")->highlight(@code);
+        my @default = Text::ANSI::Highlight->new($name)->highlight(@code);
+        my @file = Text::ANSI::Highlight->new($name, style => $theme)->highlight(@code);
+        like "@pygments", qr/\e\[33[;m]/, "$name: pygments has yellow";
+        unlike "@ajisai", qr/\e\[(?:[\d;]*;)?33[;m]/, "$name: ajisai has no yellow";
+        like "@ajisai", qr/\e\[35[;m]/, "$name: magenta in its place";
+        is_deeply \@default, \@ajisai, "$name: ajisai is the default";
+        is_deeply \@file, \@ajisai, "$name: as by the theme file";
+        is_deeply [ map { $text->($_) } @ajisai ], [ map { $_->[1] } @code ],
+            "$name: the text is the same";
     }
 }
 

@@ -78,11 +78,20 @@ is given by its name, or by a file.
 
 - **pandoc**, **skylighting**
 
-    The styles are `pygments` (default), `haddock`, `tango`, `kate`,
-    `espresso`, `zenburn`, `breezedark` and `monochrome`
+    The style is `ajisai` by default, the one of this module: it is
+    `pygments` without yellow.  The colors are the 16 colors of the
+    terminal, and `pygments`, the default of `pandoc`, has two which
+    are yellow in them, of the attributes (a value of YAML) and of the
+    preprocessor (`#include` of C), hard to read on a light background.
+    They are magenta in `ajisai`.
+
+    The styles of `pandoc` are `pygments`, `haddock`, `tango`,
+    `kate`, `espresso`, `zenburn`, `breezedark` and `monochrome`
     (`pandoc --list-highlight-styles`).  `haddock` has fewer colors.
-    Some of them have a background color.  A file is a theme of KDE, in JSON, as
-    `pandoc --print-highlight-style=haddock` prints.
+    Some of them have a background color.  A file is a theme of KDE, in
+    JSON, as `pandoc --print-highlight-style=haddock` prints; that of
+    `ajisai` is `theme/ajisai.theme` in the share directory of this
+    distribution.
 
 - **sourcehighlight**
 

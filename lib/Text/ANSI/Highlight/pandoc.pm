@@ -15,9 +15,10 @@ our @COMMAND = qw(pandoc -f markdown -t ansi --wrap=none --preserve-tabs);
 
 sub markdown { 1 }
 
-# The style: the name of one of pandoc (pygments, haddock, ...), or a
-# theme file of KDE.  Set by Text::ANSI::Highlight for a call.  Without
-# it, pandoc uses its default, pygments.
+# The style: the name of one of pandoc (pygments, haddock, ...), one of
+# this module (ajisai), or a theme file of KDE, as those of skylighting.
+# Set by Text::ANSI::Highlight for a call.  Without it, the default of
+# this module, ajisai, not that of pandoc, pygments.
 #
 # The option is --syntax-highlighting in a new pandoc, and
 # --highlight-style in an older one, which a new one still takes with a
@@ -27,11 +28,10 @@ my @STYLE_OPTION = qw(--syntax-highlighting --highlight-style);
 
 sub run {
     my $input = shift;
-    defined $STYLE
-        or return Text::ANSI::Highlight::run(\@COMMAND, $input);
+    my $style = Text::ANSI::Highlight::skylighting::style($STYLE);
     for my $option (@STYLE_OPTION) {
         my $out = Text::ANSI::Highlight::run(
-            [ @COMMAND, "$option=$STYLE" ], $input) // next;
+            [ @COMMAND, "$option=$style" ], $input) // next;
         @STYLE_OPTION = ($option);
         return $out;
     }

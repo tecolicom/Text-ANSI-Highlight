@@ -596,11 +596,20 @@ is given by its name, or by a file.
 
 =item B<pandoc>, B<skylighting>
 
-The styles are C<pygments> (default), C<haddock>, C<tango>, C<kate>,
-C<espresso>, C<zenburn>, C<breezedark> and C<monochrome>
+The style is C<ajisai> by default, the one of this module: it is
+C<pygments> without yellow.  The colors are the 16 colors of the
+terminal, and C<pygments>, the default of C<pandoc>, has two which
+are yellow in them, of the attributes (a value of YAML) and of the
+preprocessor (C<#include> of C), hard to read on a light background.
+They are magenta in C<ajisai>.
+
+The styles of C<pandoc> are C<pygments>, C<haddock>, C<tango>,
+C<kate>, C<espresso>, C<zenburn>, C<breezedark> and C<monochrome>
 (C<pandoc --list-highlight-styles>).  C<haddock> has fewer colors.
-Some of them have a background color.  A file is a theme of KDE, in JSON, as
-C<pandoc --print-highlight-style=haddock> prints.
+Some of them have a background color.  A file is a theme of KDE, in
+JSON, as C<pandoc --print-highlight-style=haddock> prints; that of
+C<ajisai> is F<theme/ajisai.theme> in the share directory of this
+distribution.
 
 =item B<sourcehighlight>
 

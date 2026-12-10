@@ -3,6 +3,7 @@ package Text::ANSI::Highlight::skylighting;
 use v5.16;
 use warnings;
 use Text::ANSI::Highlight ();
+use File::Share ();
 
 # skylighting, the highlighter of pandoc, as a command, with the 16
 # colors of the terminal.  The style and the language are given after
@@ -10,15 +11,36 @@ use Text::ANSI::Highlight ();
 our @COMMAND = qw(skylighting -f ansi -r -C 16);
 
 # The style: the name of one of skylighting (pygments, haddock, ...),
-# or a theme file of KDE.  Set by Text::ANSI::Highlight for a call.
+# one of this module (ajisai), or a theme file of KDE.  Set by
+# Text::ANSI::Highlight for a call.
 our $STYLE;
-our $DEFAULT_STYLE = 'pygments';
+our $DEFAULT_STYLE = 'ajisai';
+
+# The styles of this module are the theme files in the directory theme
+# of its share directory: ajisai is pygments without the colors which
+# are yellow in the 16 colors of the terminal.  The theme file of a
+# style of this module, or undef
+sub theme {
+    my $name = shift;
+    return undef if $name =~ m{[/.]};
+    my $file = eval {
+        File::Share::dist_file('Text-ANSI-Highlight', "theme/$name.theme");
+    };
+    defined $file && -f $file ? $file : undef;
+}
+
+# The style to give to the command: the default one without a style,
+# and the theme file for a style of this module
+sub style {
+    my $style = shift // $DEFAULT_STYLE;
+    theme($style) // $style;
+}
 
 # A style is a file when it has a slash or a dot, or is one
 sub style_is_file { $_[0] =~ m{[/.]} or -f $_[0] }
 
 sub style_option {
-    my $style = $STYLE // $DEFAULT_STYLE;
+    my $style = style($STYLE);
     style_is_file($style) ? ('-t', $style) : ('-S', $style);
 }
 
