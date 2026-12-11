@@ -88,6 +88,11 @@ sub new {
     undef $style if defined $style and $style eq '';
     # background => 0: the colors of the background are taken out
     my $background = exists $arg{background} ? delete $arg{background} : 1;
+    # ansicolor: the number of colors, 16, 256 or 24bit, or undef for
+    # those of the terminal
+    my $ansicolor = delete $arg{ansicolor};
+    croak "$ansicolor: invalid ansicolor"
+        if defined $ansicolor and $ansicolor !~ /\A(?:16|256|24bit)\z/;
     $name = $HIGHLIGHTER if not defined $name or $name eq '';
     $name = $SHORT{$name} // $name;
     croak join(', ', sort keys %arg) . ': unknown parameter' if %arg;
@@ -99,19 +104,22 @@ sub new {
         croak "$name: no such highlighter";
     }
     bless { name => $name, module => $module, style => $style,
-            background => $background }, $class;
+            background => $background, ansicolor => $ansicolor }, $class;
 }
 
-sub name  { $_[0]{name} }
-sub style { $_[0]{style} }
+sub name      { $_[0]{name} }
+sub style     { $_[0]{style} }
+sub ansicolor { $_[0]{ansicolor} }
 
-# The functions of the highlighter.  The style is given in the
-# variable $STYLE of its package, for the time of the call: the
-# highlighter makes the option of its command from it.
+# The functions of the highlighter.  The style and the number of
+# colors are given in the variables $STYLE and $ANSICOLOR of its
+# package, for the time of the call: the highlighter makes the options
+# of its command from them.
 sub _call {
     my($obj, $func) = splice @_, 0, 2;
     no strict 'refs';
     local ${"$obj->{module}::STYLE"} = $obj->{style};
+    local ${"$obj->{module}::ANSICOLOR"} = $obj->{ansicolor};
     $obj->{module}->can($func)->(@_);
 }
 
@@ -661,7 +669,7 @@ C<@INC>.
 
 =item B<new>(I<name>)
 
-=item B<new>(B<with> => I<name>, B<style> => I<style>, B<background> => 0)
+=item B<new>(B<with> => I<name>, B<style> => I<style>, B<background> => 0, B<ansicolor> => I<colors>)
 
 Make an object which colors with the highlighter of the name, or of
 the short name (C<gnu>, C<sky>).  The
@@ -682,6 +690,12 @@ option:
 C<< background => 0 >> takes the colors of the background, and what
 puts the default one back (C<49>), out of what the highlighter gives, for a program which has the background of its
 own: a style for a dark screen, as C<breezedark> of pandoc, has one.
+
+C<ansicolor> is the number of colors of C<pandoc> and C<skylighting>:
+C<16>, C<256> or C<24bit>, as the option of L<greple>.  Without it,
+the colors are 256, or 24bit for a terminal which has them, as
+L<Term::ANSIColor::Concise> tells (C<COLORTERM=truecolor>).  See
+L</COLORS>.  It dies for another value.
 
 =item B<highlighter>(I<name>)
 
