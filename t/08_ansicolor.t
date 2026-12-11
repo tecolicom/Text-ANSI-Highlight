@@ -12,6 +12,7 @@ use lib 't/lib';
 use Highlighters;
 
 use Text::ANSI::Highlight;
+use Term::ANSIColor::Concise ();
 
 my @highlighter = Highlighters::available();
 
@@ -56,5 +57,73 @@ subtest 'theme_spec' => sub {
         is $spec->($file)->{at}, '#a020a0', 'a theme file';
     }
 };
+
+my $plain = sub { $_[0] =~ s/\e\[[\d;:]*m//gr };
+my @code = (
+    [ c    => "#include <stdio.h>\nint main() { return 0; } /* a\n b */\n" ],
+    [ yaml => "name: install tools\ndescription: 'the tools' # c\n" ],
+    [ perl => qq{my \$s = "<a & 'b'>";\tprint \$s;   \n\nprint 1;} ],
+);
+
+for my $name (grep { /pandoc/ } @highlighter) {
+    my $hl = sub { Text::ANSI::Highlight->new($name, @_)->highlight(@code) };
+    subtest "$name: ansicolor" => sub {
+        my @out = $hl->(ansicolor => '24bit');
+        like $out[1], qr/\e\[38;2;160;32;160m install tools/, '24bit: a value of YAML';
+        like $out[0], qr/\e\[38;2;160;32;160m#include/, '24bit: the preprocessor';
+        like $out[0], qr/\e\[38;2;96;160;176;3m\/\* a/, '24bit: the comment, italic';
+        is_deeply [ map { $plain->($_) } @out ], [ map { $_->[1] } @code ],
+            '24bit: the text is the same';
+
+        @out = $hl->(ansicolor => 256);
+        like "@out", qr/\e\[38;5;/, '256';
+        unlike "@out", qr/\e\[38;2;/, '256: not 24bit';
+        is_deeply [ map { $plain->($_) } @out ], [ map { $_->[1] } @code ],
+            '256: the text is the same';
+
+        @out = $hl->(ansicolor => 16);
+        unlike "@out", qr/\e\[[\d;]*38;/, '16: not 256 nor 24bit';
+        like "@out", qr/\e\[3[0-7];/, '16: the colors';
+        is_deeply [ map { $plain->($_) } @out ], [ map { $_->[1] } @code ],
+            '16: the text is the same';
+
+        {
+            local $Term::ANSIColor::Concise::RGB24 = 1;
+            like(($hl->())[1], qr/\e\[38;2;/, 'not given: 24bit by Concise');
+        }
+        {
+            local $Term::ANSIColor::Concise::RGB24 = 0;
+            like(($hl->())[1], qr/\e\[38;5;/, 'not given: 256 by Concise');
+        }
+
+        # the colors which are kept are not mixed
+        like(($hl->(ansicolor => '24bit'))[1], qr/\e\[38;2;/, 'again 24bit');
+        like(($hl->(ansicolor => 256))[1], qr/\e\[38;5;/, 'again 256');
+        like(($hl->(ansicolor => '24bit'))[1], qr/\e\[38;2;/, 'and 24bit');
+
+        @out = $hl->(style => 'tango', ansicolor => '24bit');
+        like "@out", qr/48;2;248;248;248/, 'tango: the background';
+        @out = $hl->(style => 'tango', ansicolor => '24bit', background => 0);
+        unlike "@out", qr/48;/, 'tango: background => 0';
+
+        is_deeply [ $hl->(style => 'nosuchstyle', ansicolor => '24bit') ],
+            [ (undef) x @code ], 'a style which is not there';
+    };
+}
+
+# A block of a language which pandoc does not know is not colored, and
+# the others are as they are
+SKIP: {
+    skip 'pandoc is not installed', 1 unless grep { $_ eq 'pandoc' } @highlighter;
+    no warnings 'once';
+    local $Text::ANSI::Highlight::pandoc::ANSICOLOR = '24bit';
+    local $Text::ANSI::Highlight::pandoc::STYLE;
+    my @out = Text::ANSI::Highlight::pandoc::highlight(
+        $code[0], [ nosuchlanguage => "a <b>\n" ], $code[1]);
+    is scalar(@out), 3, 'three';
+    is $plain->($out[1] // ''), "a <b>", 'not known: the text';
+    unlike $out[1] // '', qr/\e/, 'not known: no color';
+    like $out[2], qr/\e\[38;2;160;32;160m install tools/, 'the next one';
+}
 
 done_testing;

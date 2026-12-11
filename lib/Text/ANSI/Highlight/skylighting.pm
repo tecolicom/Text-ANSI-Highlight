@@ -73,7 +73,8 @@ sub theme_spec {
     my $style = style(shift);
     $SPEC{$style} //= do {
         my $json = style_is_file($style)
-            ? do { local(@ARGV, $/) = $style; eval { <> } }
+            # not by <>: ARGV is that of the program
+            ? do { my $fh; open($fh, '<', $style) ? do { local $/; <$fh> } : undef }
             : Text::ANSI::Highlight::run(
                 [ qw(pandoc), "--print-highlight-style=$style" ], '');
         my $theme = defined $json && eval { JSON::PP::decode_json($json) };

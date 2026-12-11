@@ -130,7 +130,8 @@ SKIP: {
 # ajisai, the style of this module: pygments without the colors which
 # are yellow (33) in the 16 colors of the terminal, those of the
 # attributes and the preprocessor, which are hard to read on a light
-# background.  It is the default of pandoc and skylighting.
+# background.  It is the default of pandoc and skylighting, in 16
+# colors as well as in 256 and 24bit.
 SKIP: {
     my @sky = grep { /pandoc|skylighting/ } @highlighter;
     skip 'neither pandoc nor skylighting is installed', 1 unless @sky;
@@ -143,10 +144,10 @@ SKIP: {
     is Text::ANSI::Highlight::skylighting::theme('pygments'), undef,
         'pygments is not a theme file of this module';
     for my $name (@sky) {
-        my @pygments = Text::ANSI::Highlight->new("$name:pygments")->highlight(@code);
-        my @ajisai = Text::ANSI::Highlight->new("$name:ajisai")->highlight(@code);
-        my @default = Text::ANSI::Highlight->new($name)->highlight(@code);
-        my @file = Text::ANSI::Highlight->new($name, style => $theme)->highlight(@code);
+        my @pygments = Text::ANSI::Highlight->new("$name:pygments", ansicolor => 16)->highlight(@code);
+        my @ajisai = Text::ANSI::Highlight->new("$name:ajisai", ansicolor => 16)->highlight(@code);
+        my @default = Text::ANSI::Highlight->new($name, ansicolor => 16)->highlight(@code);
+        my @file = Text::ANSI::Highlight->new($name, style => $theme, ansicolor => 16)->highlight(@code);
         like "@pygments", qr/\e\[33[;m]/, "$name: pygments has yellow";
         unlike "@ajisai", qr/\e\[(?:[\d;]*;)?33[;m]/, "$name: ajisai has no yellow";
         like "@ajisai", qr/\e\[35[;m]/, "$name: magenta in its place";
@@ -195,8 +196,8 @@ subtest 'background' => sub {
     ok !eval { Text::ANSI::Highlight->new(background => 2, nosuch => 1); 1 }, 'still dies for another';
     SKIP: {
         skip 'pandoc is not installed', 4 unless grep { $_ eq 'pandoc' } @highlighter;
-        my $with = (Text::ANSI::Highlight->new('pandoc:breezedark')->highlight([ c => $code ]))[0];
-        my $without = (Text::ANSI::Highlight->new('pandoc:breezedark', background => 0)
+        my $with = (Text::ANSI::Highlight->new('pandoc:breezedark', ansicolor => 16)->highlight([ c => $code ]))[0];
+        my $without = (Text::ANSI::Highlight->new('pandoc:breezedark', ansicolor => 16, background => 0)
                        ->highlight([ c => $code ]))[0];
         like $with, qr/\e\[[\d;]*\b40\b/, 'breezedark has a background';
         unlike $without, qr/\e\[(?:[\d;]*;)?(?:4[0-7]|10[0-7])[;m]/, 'not with background => 0';
