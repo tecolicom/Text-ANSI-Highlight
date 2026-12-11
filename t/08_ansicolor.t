@@ -129,4 +129,20 @@ SKIP: {
     like $out[2], qr/\e\[38;2;160;32;160m install tools/, 'the next one';
 }
 
+# The command
+SKIP: {
+    skip 'pandoc is not installed', 3 unless grep { $_ eq 'pandoc' } @highlighter;
+    require File::Spec;
+    require File::Temp;
+    my $lib = File::Spec->rel2abs('lib');
+    my $cmd = qq{$^X -I"$lib" } . File::Spec->rel2abs('script/ansihighlight');
+    my $c = File::Temp->new(SUFFIX => '.c');
+    print $c "int x = 1; /* c */\n";
+    $c->flush;
+    like `$cmd -w pandoc --ansicolor=24bit $c`, qr/\e\[38;2;/, '--ansicolor=24bit';
+    unlike `$cmd -w pandoc --ansicolor=16 $c`, qr/\e\[[\d;]*38;/, '--ansicolor=16';
+    system("$cmd --ansicolor=8 $c >/dev/null 2>&1");
+    is $? >> 8, 2, '--ansicolor=8 is an error';
+}
+
 done_testing;

@@ -48,11 +48,13 @@ the command of the highlighter is not installed or fails.
 
 - **pandoc**
 
-    [pandoc](https://pandoc.org/), by its `ansi` writer.  It is the
-    default.  All the texts of a call are given to `pandoc` in one run,
-    each in a code block of its own in a Markdown text.  `pandoc` has
-    the library of `skylighting` in it, and the `skylighting` command
-    is not used.  The `ansi` writer came with `pandoc` 3.4.
+    [pandoc](https://pandoc.org/), by its `html` writer, whose tokens
+    are colored here by the colors of the style, and by its `ansi`
+    writer for 16 colors (see ["COLORS"](#colors)).  It is the default.  All the
+    texts of a call are given to `pandoc` in one run, each in a code
+    block of its own in a Markdown text.  `pandoc` has the library of
+    `skylighting` in it, and the `skylighting` command is not used.
+    The `ansi` writer came with `pandoc` 3.4.
 
 - **sourcehighlight**, **gnu**
 
@@ -67,8 +69,23 @@ the command of the highlighter is not installed or fails.
     The `skylighting` command, the highlighter of `pandoc` as a program
     of its own.  The command runs once for each text.
 
-The colors of `pandoc` and `skylighting` are the 16 colors of the
-terminal, without background by default.
+# COLORS
+
+The colors of `pandoc` and `skylighting` are those of the style, in
+256 colors, or in 24bit colors for a terminal which has them, as
+[Term::ANSIColor::Concise](https://metacpan.org/pod/Term%3A%3AANSIColor%3A%3AConcise) tells: by `COLORTERM=truecolor` or
+`ANSICOLOR_RGB24`.  `ansicolor` of **new** gives the number of
+colors: `16`, `256` or `24bit`, as the option of [greple](https://metacpan.org/pod/greple).
+
+`pandoc` gives the 16 colors of the terminal alone, for the terminal:
+the nearest ones to those of the style.  So the code is written in
+HTML, whose tokens have their classes, and the colors of the style are
+put on them here, by [Term::ANSIColor::Concise](https://metacpan.org/pod/Term%3A%3AANSIColor%3A%3AConcise).  `skylighting`
+gives them by itself, by its option `-C`.  In 16 colors, they are
+those which the two give.
+
+The background of a style is there, as that of `tango`, unless
+`background => 0`.
 
 # STYLES
 
@@ -79,11 +96,11 @@ is given by its name, or by a file.
 - **pandoc**, **skylighting**
 
     The style is `ajisai` by default, the one of this module: it is
-    `pygments` without yellow.  The colors are the 16 colors of the
-    terminal, and `pygments`, the default of `pandoc`, has two which
-    are yellow in them, of the attributes (a value of YAML) and of the
-    preprocessor (`#include` of C), hard to read on a light background.
-    They are magenta in `ajisai`.
+    `pygments` without yellow.  `pygments`, the default of `pandoc`,
+    has two colors which are yellow in the 16 colors of the terminal, of
+    the attributes (a value of YAML) and of the preprocessor (`#include`
+    of C), hard to read on a light background.  They are magenta in
+    `ajisai`, in any number of colors.
 
     The styles of `pandoc` are `pygments`, `haddock`, `tango`,
     `kate`, `espresso`, `zenburn`, `breezedark` and `monochrome`
@@ -138,7 +155,7 @@ module for a block of your own is found when it is in a directory of
 # METHODS
 
 - **new**(_name_)
-- **new**(**with** => _name_, **style** => _style_, **background** => 0)
+- **new**(**with** => _name_, **style** => _style_, **background** => 0, **ansicolor** => _colors_)
 
     Make an object which colors with the highlighter of the name, or of
     the short name (`gnu`, `sky`).  The
@@ -159,6 +176,12 @@ module for a block of your own is found when it is in a directory of
     `background => 0` takes the colors of the background, and what
     puts the default one back (`49`), out of what the highlighter gives, for a program which has the background of its
     own: a style for a dark screen, as `breezedark` of pandoc, has one.
+
+    `ansicolor` is the number of colors of `pandoc` and `skylighting`:
+    `16`, `256` or `24bit`, as the option of [greple](https://metacpan.org/pod/greple).  Without it,
+    the colors are 256, or 24bit for a terminal which has them, as
+    [Term::ANSIColor::Concise](https://metacpan.org/pod/Term%3A%3AANSIColor%3A%3AConcise) tells (`COLORTERM=truecolor`).  See
+    ["COLORS"](#colors).  It dies for another value.
 
 - **highlighter**(_name_)
 

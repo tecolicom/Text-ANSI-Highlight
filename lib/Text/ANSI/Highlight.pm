@@ -570,11 +570,13 @@ the command of the highlighter is not installed or fails.
 
 =item B<pandoc>
 
-L<pandoc|https://pandoc.org/>, by its C<ansi> writer.  It is the
-default.  All the texts of a call are given to C<pandoc> in one run,
-each in a code block of its own in a Markdown text.  C<pandoc> has
-the library of C<skylighting> in it, and the C<skylighting> command
-is not used.  The C<ansi> writer came with C<pandoc> 3.4.
+L<pandoc|https://pandoc.org/>, by its C<html> writer, whose tokens
+are colored here by the colors of the style, and by its C<ansi>
+writer for 16 colors (see L</COLORS>).  It is the default.  All the
+texts of a call are given to C<pandoc> in one run, each in a code
+block of its own in a Markdown text.  C<pandoc> has the library of
+C<skylighting> in it, and the C<skylighting> command is not used.
+The C<ansi> writer came with C<pandoc> 3.4.
 
 =item B<sourcehighlight>, B<gnu>
 
@@ -591,8 +593,23 @@ of its own.  The command runs once for each text.
 
 =back
 
-The colors of C<pandoc> and C<skylighting> are the 16 colors of the
-terminal, without background by default.
+=head1 COLORS
+
+The colors of C<pandoc> and C<skylighting> are those of the style, in
+256 colors, or in 24bit colors for a terminal which has them, as
+L<Term::ANSIColor::Concise> tells: by C<COLORTERM=truecolor> or
+C<ANSICOLOR_RGB24>.  C<ansicolor> of B<new> gives the number of
+colors: C<16>, C<256> or C<24bit>, as the option of L<greple>.
+
+C<pandoc> gives the 16 colors of the terminal alone, for the terminal:
+the nearest ones to those of the style.  So the code is written in
+HTML, whose tokens have their classes, and the colors of the style are
+put on them here, by L<Term::ANSIColor::Concise>.  C<skylighting>
+gives them by itself, by its option C<-C>.  In 16 colors, they are
+those which the two give.
+
+The background of a style is there, as that of C<tango>, unless
+C<< background => 0 >>.
 
 =head1 STYLES
 
@@ -605,11 +622,11 @@ is given by its name, or by a file.
 =item B<pandoc>, B<skylighting>
 
 The style is C<ajisai> by default, the one of this module: it is
-C<pygments> without yellow.  The colors are the 16 colors of the
-terminal, and C<pygments>, the default of C<pandoc>, has two which
-are yellow in them, of the attributes (a value of YAML) and of the
-preprocessor (C<#include> of C), hard to read on a light background.
-They are magenta in C<ajisai>.
+C<pygments> without yellow.  C<pygments>, the default of C<pandoc>,
+has two colors which are yellow in the 16 colors of the terminal, of
+the attributes (a value of YAML) and of the preprocessor (C<#include>
+of C), hard to read on a light background.  They are magenta in
+C<ajisai>, in any number of colors.
 
 The styles of C<pandoc> are C<pygments>, C<haddock>, C<tango>,
 C<kate>, C<espresso>, C<zenburn>, C<breezedark> and C<monochrome>
