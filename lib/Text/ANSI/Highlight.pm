@@ -233,22 +233,30 @@ sub _run {
 # with colons 48:5:N, 48:2::R:G:B), and 49, which puts the default
 # one back.
 # A sequence which has nothing left is gone.
+#
+# A text has thousands of sequences of a few kinds: each kind is made
+# once, and kept.
+my %NO_BACKGROUND;
 sub _no_background {
-    $_[0] =~ s{\e\[([\d;:]*)m}{
-        my @in = split /;/, $1, -1;
-        my @out;
-        while (@in) {
-            my $p = shift @in;
-            # the color after 38 and 48: 5;N or 2;R;G;B.  With colons
-            # it is in the parameter itself, as 48:2::R:G:B
-            my $n = $p =~ /\A[34]8\z/
-                ? { 5 => 2, 2 => 4 }->{ $in[0] // '' } // 0 : 0;
-            my @color = splice @in, 0, $n;
-            next if $p =~ /\A(?:4[0-9]|10[0-7])(?::|\z)/;
-            push @out, $p, @color;
-        }
-        @out || $1 eq '' ? "\e[" . join(';', @out) . 'm' : '';
-    }ger;
+    $_[0] =~ s{\e\[([\d;:]*)m}{ $NO_BACKGROUND{$1} //= _no_background_sgr($1) }ger;
+}
+
+# A sequence without the background, by its parameters
+sub _no_background_sgr {
+    my $param = shift;
+    my @in = split /;/, $param, -1;
+    my @out;
+    while (@in) {
+        my $p = shift @in;
+        # the color after 38 and 48: 5;N or 2;R;G;B.  With colons it
+        # is in the parameter itself, as 48:2::R:G:B
+        my $n = $p =~ /\A[34]8\z/
+            ? { 5 => 2, 2 => 4 }->{ $in[0] // '' } // 0 : 0;
+        my @color = splice @in, 0, $n;
+        next if $p =~ /\A(?:4[0-9]|10[0-7])(?::|\z)/;
+        push @out, $p, @color;
+    }
+    @out || $param eq '' ? "\e[" . join(';', @out) . 'm' : '';
 }
 
 # Make a text ready for the highlighter: bytes, and LF for CR LF.
