@@ -4,6 +4,8 @@ use v5.16;
 use warnings;
 use Text::ANSI::Highlight ();
 use File::Share ();
+use JSON::PP ();
+use JSON::PP ();
 
 # skylighting, the highlighter of pandoc, as a command, with the 16
 # colors of the terminal.  The style and the language are given after
@@ -42,6 +44,65 @@ sub style_is_file { $_[0] =~ m{[/.]} or -f $_[0] }
 sub style_option {
     my $style = style($STYLE);
     style_is_file($style) ? ('-t', $style) : ('-S', $style);
+}
+
+# The classes of the tokens in the HTML of skylighting, and their names
+# in a theme
+our %TOKEN = qw(
+    kw Keyword      dt DataType     dv DecVal       bn BaseN
+    fl Float        ch Char         st String       co Comment
+    ot Other        al Alert        fu Function     er Error
+    wa Warning      cn Constant     sc SpecialChar  vs VerbatimString
+    ss SpecialString im Import      va Variable     cf ControlFlow
+    op Operator     bu BuiltIn      ex Extension    pp Preprocessor
+    at Attribute    do Documentation an Annotation  cv CommentVar
+    in Information
+);
+
+# The colors of a style for each token, in the specs of
+# Term::ANSIColor::Concise, by the class of the token: #rrggbb, with
+# /#rrggbb for the background, and D, I and U for bold, italic and
+# underline.  A token of no color is not there.  "default" is the color
+# of the text out of the tokens, and "background" that of the theme,
+# which is the background of every token which has none of its own, as
+# pandoc does.  undef for a style which is not there.
+#
+# A theme file is read, and a style of pandoc is printed by it.
+my %SPEC;
+sub theme_spec {
+    my $style = style(shift);
+    $SPEC{$style} //= do {
+        my $json = style_is_file($style)
+            ? do { local(@ARGV, $/) = $style; eval { <> } }
+            : Text::ANSI::Highlight::run(
+                [ qw(pandoc), "--print-highlight-style=$style" ], '');
+        my $theme = defined $json && eval { JSON::PP::decode_json($json) };
+        ref $theme eq 'HASH' ? _spec($theme) : 0;
+    } || undef;
+}
+
+sub _spec {
+    my $theme = shift;
+    my $bg = $theme->{'background-color'};
+    my $spec = sub {
+        my($s, $bg) = @_;
+        my $fg = $s->{'text-color'} // '';
+        $bg = $s->{'background-color'} // $bg // '';
+        my $attr = join '', map { $s->{$_->[0]} ? $_->[1] : () }
+            [ bold => 'D' ], [ italic => 'I' ], [ underline => 'U' ];
+        my $spec = $fg . ($bg ne '' ? "/$bg" : '') . $attr;
+        $spec ne '' ? $spec : undef;
+    };
+    my $styles = $theme->{'text-styles'} || {};
+    my %spec = (
+        background => $bg,
+        default => $spec->({ 'text-color' => $theme->{'text-color'} }, $bg),
+    );
+    for my $class (keys %TOKEN) {
+        my $s = $styles->{$TOKEN{$class}} or next;
+        $spec{$class} = $spec->($s, $bg) // next;
+    }
+    \%spec;
 }
 
 # The languages of skylighting 0.15 (pandoc --list-highlight-languages,
