@@ -15,7 +15,7 @@
 - `perl` は `v5.16` のまま。
 - 色数の値は `16`、`256`、`24bit`、または指定なし（undef）。ほかの値は `new` で croak。
 - 指定なしのとき、256 色かフルカラーかは Concise の `$Term::ANSIColor::Concise::RGB24` に従う。`256` と `24bit` は `local $Term::ANSIColor::Concise::RGB24 = 0 / 1` で強制する。
-- Concise の `ansi_color` は使わない（行末に `\e[K` を足し、キャッシュが `$RGB24` を見ない）。`ansi_code(SPEC)` と `\e[0m` を使い、結果は `"$RGB24\0$spec"` をキーに自分で覚える。
+- 色付けは Concise の `cached_ansi_color` を `local $Term::ANSIColor::Concise::NO_RESET_EL = 1`（行末の `\e[K` を出さない）で使い、キャッシュは `$RGB24` の真偽ごとに分けて渡す（`ansi_color` のキャッシュは `$RGB24` を見ないため）。
 - デフォルトのスタイルは ajisai（`skylighting::style`）。
 - 色を除いた文字は入力と同じ（`_accept` がそれを確かめ、違えば色なし）。
 - `background => 0` はどの色数でも背景色を出さない（今の `_no_background` がそのまま効く）。
@@ -75,9 +75,10 @@
 - Consumes: `$ANSICOLOR`（Task 1）、`theme_spec`（Task 2）。
 - Produces: `pandoc::highlight(@code)` の戻り値は今と同じ（ブロックごとの色付き文字、または undef）。`$ANSICOLOR` が `16` なら今の `-t ansi` の処理そのまま。
 
+- 覚えた色が混ざらないこと：同じオブジェクトで `24bit`、`256`、`24bit` の順に呼んで、それぞれ `38;2;`、`38;5;`、`38;2;`。
 - [ ] **Step 1: テストを書く** — `ansicolor => '24bit'`、ajisai：YAML の `name: install tools` の値に `\e[38;2;160;32;160m`、C の `#include` に同じ色、コメントに `38;2;96;160;176` と `3`。`ansicolor => 256`：`38;5;` があり `38;2;` がない。`ansicolor => 16`：`38;` がなく、今の出力と同じ（`pandoc:ajisai` の `-t ansi` 版の期待値を、変更前に実行して固定しておく）。指定なし：`local $Term::ANSIColor::Concise::RGB24 = 1` で `38;2;`、`0` で `38;5;`。文字が元どおり：`<` `>` `&` `"` `'`、タブ、行末の空白、空行、`/* a\n b */` の複数行コメント、末尾の改行あり・なし。言語の違うブロック三つ（c、yaml、知らない言語 `nosuch` を挟む）を一度に渡して、順番どおり。tango と `background => 0`：`48;2;` が出ない。`pandoc:nosuchstyle` は undef。
 - [ ] **Step 2: 失敗を確かめる** — Expected: `38;2;` が出ずに FAIL。
-- [ ] **Step 3: 実装** — `run` に出力形式を渡せるようにし、HTML では `--syntax-highlighting` を付けない（色はテーマから取る。スタイルが無いときは `theme_spec` が undef なので、全部 undef を返す）。HTML から `<code[^>]*>(.*?)</code>` を順に取り出す（数がブロックと違えば全部 undef）。行の `<span id="cb\d+-\d+">`、`<a …></a>`、行末の `</span>` を外し、`<span class="(\w+)">(.*?)</span>` を `ansi_code(SPEC) . TEXT . "\e[0m"` に、span の外は `default` があればその色にする。最後に文字実体参照を戻す。`ansi_code` の結果は `"$RGB24\0$spec"` で覚える。
+- [ ] **Step 3: 実装** — `run` に出力形式を渡せるようにし、HTML では `--syntax-highlighting` を付けない（色はテーマから取る。スタイルが無いときは `theme_spec` が undef なので、全部 undef を返す）。HTML から `<code[^>]*>(.*?)</code>` を順に取り出す（数がブロックと違えば全部 undef）。行の `<span id="cb\d+-\d+">`、`<a …></a>`、行末の `</span>` を外し、`<span class="(\w+)">(.*?)</span>` を、文字実体参照を戻した TEXT に `cached_ansi_color($CACHE{$RGB24 ? 1 : 0} //= {}, SPEC, TEXT)` で色を付けたものにする。span の外は `default` があればその色にする。
 - [ ] **Step 4: 通ることを確かめる** — `prove -l t`。既存のテストが 16 色の出力を前提に失敗したら、そのテストに `ansicolor => 16` を付けるか、期待を色数によらない形に直す。どちらにしたかと理由をコミットメッセージに書く。
 - [ ] **Step 5: 速さを測る** — scratchpad の `many.md`（50 ブロック）で `ansihighlight -w pandoc` を 3 回。Expected: 今の 0.11 秒から大きく外れない（目安 0.3 秒以内）。結果を報告に書く。
 - [ ] **Step 6: コミット** — `pandoc in 256 or 24bit colors, by its HTML and the colors of the theme`
