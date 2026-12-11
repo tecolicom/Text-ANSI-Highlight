@@ -65,13 +65,16 @@ my @code = (
     [ perl => qq{my \$s = "<a & 'b'>";\tprint \$s;   \n\nprint 1;} ],
 );
 
-for my $name (grep { /pandoc/ } @highlighter) {
+for my $name (grep { /pandoc|skylighting/ } @highlighter) {
     my $hl = sub { Text::ANSI::Highlight->new($name, @_)->highlight(@code) };
     subtest "$name: ansicolor" => sub {
         my @out = $hl->(ansicolor => '24bit');
-        like $out[1], qr/\e\[38;2;160;32;160m install tools/, '24bit: a value of YAML';
-        like $out[0], qr/\e\[38;2;160;32;160m#include/, '24bit: the preprocessor';
-        like $out[0], qr/\e\[38;2;96;160;176;3m\/\* a/, '24bit: the comment, italic';
+        # the attributes can follow the color, as skylighting puts them
+        my $more = qr/(?:;[\d;]*)?/;
+        like $out[1], qr/\e\[38;2;160;32;160${more}m install tools/, '24bit: a value of YAML';
+        like $out[0], qr/\e\[38;2;160;32;160${more}m#include/, '24bit: the preprocessor';
+        like $out[0], qr/\e\[38;2;96;160;176;(?:[\d;]*;)?3${more}m\/\* a/,
+            '24bit: the comment, italic';
         is_deeply [ map { $plain->($_) } @out ], [ map { $_->[1] } @code ],
             '24bit: the text is the same';
 

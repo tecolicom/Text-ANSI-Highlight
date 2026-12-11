@@ -5,12 +5,23 @@ use warnings;
 use Text::ANSI::Highlight ();
 use File::Share ();
 use JSON::PP ();
-use JSON::PP ();
+use Term::ANSIColor::Concise ();
 
-# skylighting, the highlighter of pandoc, as a command, with the 16
-# colors of the terminal.  The style and the language are given after
-# it (-S or -t, and -s).
-our @COMMAND = qw(skylighting -f ansi -r -C 16);
+# skylighting, the highlighter of pandoc, as a command.  The number of
+# colors, the style and the language are given after it (-C, -S or -t,
+# and -s).
+our @COMMAND = qw(skylighting -f ansi -r);
+
+# The number of colors: 16, 256 or 24bit, or undef for 256, or 24bit
+# when Term::ANSIColor::Concise gives them.  Set by
+# Text::ANSI::Highlight for a call.
+our $ANSICOLOR;
+
+sub color_option {
+    my $n = $ANSICOLOR
+        // ($Term::ANSIColor::Concise::RGB24 ? '24bit' : 256);
+    ('-C', $n eq '24bit' ? 'true' : $n);
+}
 
 # The style: the name of one of skylighting (pygments, haddock, ...),
 # one of this module (ajisai), or a theme file of KDE.  Set by
@@ -154,7 +165,7 @@ sub highlight {
     map {
         my($lang, $text) = @$_;
         my $out = Text::ANSI::Highlight::run(
-            [ @COMMAND, style_option(), '-s', $lang ], $text);
+            [ @COMMAND, color_option(), style_option(), '-s', $lang ], $text);
         defined $out ? clean($out) : undef;
     } @_;
 }
