@@ -127,10 +127,17 @@ sub _color {
     # the colors are asked for: NO_COLOR is for the program, as in 16
     # colors and by skylighting
     local $Term::ANSIColor::Concise::NO_COLOR = 0;
+    # A token is put between the sequences of the color of its class,
+    # which are made once for each, in the cache of Concise.  Concise
+    # colors a text which has what ends a line for it, as a form feed,
+    # by the line.
     my $paint = sub {
         my($s, $text) = @_;
         return $text if $text eq '' or not defined $s;
-        Term::ANSIColor::Concise::cached_ansi_color($cache, $s, $text);
+        return Term::ANSIColor::Concise::cached_ansi_color($cache, $s, $text)
+            if $text =~ /[\e\0\n\x0b-\x0d\x{2028}\x{2029}]/;
+        my($start, $end) = @{ $cache->{$s} //= [ Term::ANSIColor::Concise::ansi_pair($s) ] };
+        $start . $text . $end;
     };
     my @line = map {
         s{\A<span id="[^"]*"><a [^>]*></a>(.*)</span>\z}{$1}s;

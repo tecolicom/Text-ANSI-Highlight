@@ -129,6 +129,25 @@ SKIP: {
     like $out[2], qr/\e\[38;2;160;32;160m install tools/, 'the next one';
 }
 
+# A token is the text between the sequences of the color of its class,
+# as Term::ANSIColor::Concise puts them, and a character which ends a
+# line for Concise (form feed) ends the color as it does
+SKIP: {
+    skip 'pandoc is not installed', 3 unless grep { $_ eq 'pandoc' } @highlighter;
+    my $hl = Text::ANSI::Highlight->new('pandoc', ansicolor => '24bit');
+    my $concise = sub {
+        local $Term::ANSIColor::Concise::RGB24 = 1;
+        local $Term::ANSIColor::Concise::NO_RESET_EL = 1;
+        local $Term::ANSIColor::Concise::NO_COLOR = 0;
+        Term::ANSIColor::Concise::cached_ansi_color({}, @_);
+    };
+    my($out) = $hl->highlight([ c => "int x; /* a\fb */\n" ]);
+    is $out, $concise->('#902000', 'int') . ' x' . $concise->('#666666', ';') . ' '
+        . $concise->('#60a0b0I', "/* a\fb */") . "\n", 'as by Concise';
+    like $out, qr/\e\[m\f\e\[/, 'form feed: the color ends and starts again';
+    is $plain->($out), "int x; /* a\fb */\n", 'form feed: the text is the same';
+}
+
 # NO_COLOR of Term::ANSIColor::Concise is not for this module: the
 # colors are asked for, as in 16 colors and by skylighting
 SKIP: {
