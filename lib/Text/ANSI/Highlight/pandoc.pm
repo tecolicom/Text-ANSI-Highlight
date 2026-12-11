@@ -101,7 +101,8 @@ sub _html {
     @code == $n or return @none;
     local $Term::ANSIColor::Concise::RGB24 = $ANSICOLOR eq '24bit' ? 1 : 0
         if defined $ANSICOLOR;
-    map { _color($_, $spec) } @code;
+    # a color which Concise does not take is no color of the block
+    map { scalar eval { _color($_, $spec) } } @code;
 }
 
 # The colors which are made by Term::ANSIColor::Concise, for each of
@@ -123,6 +124,9 @@ sub _color {
     my($html, $spec) = @_;
     my $cache = $CACHE{$Term::ANSIColor::Concise::RGB24 ? 1 : 0} //= {};
     local $Term::ANSIColor::Concise::NO_RESET_EL = 1;
+    # the colors are asked for: NO_COLOR is for the program, as in 16
+    # colors and by skylighting
+    local $Term::ANSIColor::Concise::NO_COLOR = 0;
     my $paint = sub {
         my($s, $text) = @_;
         return $text if $text eq '' or not defined $s;

@@ -129,6 +129,45 @@ SKIP: {
     like $out[2], qr/\e\[38;2;160;32;160m install tools/, 'the next one';
 }
 
+# NO_COLOR of Term::ANSIColor::Concise is not for this module: the
+# colors are asked for, as in 16 colors and by skylighting
+SKIP: {
+    skip 'pandoc is not installed', 2 unless grep { $_ eq 'pandoc' } @highlighter;
+    local $Term::ANSIColor::Concise::NO_COLOR = 1;
+    for my $n (qw(24bit 256)) {
+        my($out) = Text::ANSI::Highlight->new('pandoc', ansicolor => $n)->highlight($code[1]);
+        like $out // '', qr/\e\[38;/, "NO_COLOR of Concise: $n";
+    }
+}
+
+# A theme whose colors are #AARRGGBB, as KDE writes them: the alpha is
+# not used, as by pandoc.  A broken theme is not colored, and does not
+# die.
+SKIP: {
+    skip 'pandoc is not installed', 4 unless grep { $_ eq 'pandoc' } @highlighter;
+    require File::Temp;
+    require JSON::PP;
+    my $file = Text::ANSI::Highlight::skylighting::theme('ajisai');
+    my $json = JSON::PP::decode_json(do { local(@ARGV, $/) = $file; <> });
+    $json->{'text-styles'}{Attribute}{'text-color'} = '#ffa020a0';
+    $json->{'text-styles'}{Comment}{'text-color'} = 'red';
+    my $theme = File::Temp->new(SUFFIX => '.theme');
+    print $theme JSON::PP::encode_json($json);
+    $theme->flush;
+    my $out;
+    ok eval { ($out) = Text::ANSI::Highlight->new('pandoc', style => "$theme",
+                  ansicolor => '24bit')->highlight($code[1]); 1 }, '#AARRGGBB: does not die';
+    like $out // '', qr/\e\[38;2;160;32;160m install tools/, '#AARRGGBB: the color';
+
+    my $broken = File::Temp->new(SUFFIX => '.theme');
+    print $broken '{"text-styles": "none"}';
+    $broken->flush;
+    my @out;
+    ok eval { @out = Text::ANSI::Highlight->new('pandoc', style => "$broken",
+                  ansicolor => '24bit')->highlight($code[1]); 1 }, 'a broken theme: does not die';
+    is_deeply \@out, [ undef ], 'a broken theme: not colored';
+}
+
 # The command
 SKIP: {
     skip 'pandoc is not installed', 3 unless grep { $_ eq 'pandoc' } @highlighter;

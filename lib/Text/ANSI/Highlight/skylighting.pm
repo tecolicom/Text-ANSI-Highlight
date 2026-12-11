@@ -93,25 +93,35 @@ sub theme_spec {
     } || undef;
 }
 
+# A color of a theme: #RRGGBB, or #AARRGGBB as KDE writes it, whose
+# alpha is not used, as by pandoc.  undef for another.
+sub _rgb {
+    my $c = shift // return undef;
+    $c =~ s/\A#[0-9a-f]{2}(?=[0-9a-f]{6}\z)/#/i;
+    $c =~ /\A#[0-9a-f]{6}\z/i ? $c : undef;
+}
+
 sub _spec {
     my $theme = shift;
-    my $bg = $theme->{'background-color'};
+    my $bg = _rgb($theme->{'background-color'});
     my $spec = sub {
         my($s, $bg) = @_;
-        my $fg = $s->{'text-color'} // '';
-        $bg = $s->{'background-color'} // $bg // '';
+        my $fg = _rgb($s->{'text-color'}) // '';
+        $bg = _rgb($s->{'background-color'}) // $bg // '';
         my $attr = join '', map { $s->{$_->[0]} ? $_->[1] : () }
             [ bold => 'D' ], [ italic => 'I' ], [ underline => 'U' ];
         my $spec = $fg . ($bg ne '' ? "/$bg" : '') . $attr;
         $spec ne '' ? $spec : undef;
     };
-    my $styles = $theme->{'text-styles'} || {};
+    my $styles = $theme->{'text-styles'};
+    $styles = {} unless ref $styles eq 'HASH';
     my %spec = (
         background => $bg,
         default => $spec->({ 'text-color' => $theme->{'text-color'} }, $bg),
     );
     for my $class (keys %TOKEN) {
-        my $s = $styles->{$TOKEN{$class}} or next;
+        my $s = $styles->{$TOKEN{$class}};
+        ref $s eq 'HASH' or next;
         $spec{$class} = $spec->($s, $bg) // next;
     }
     \%spec;
