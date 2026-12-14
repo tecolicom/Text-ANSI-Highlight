@@ -81,6 +81,10 @@ for my $name (grep { /pandoc|skylighting/ } @highlighter) {
         @out = $hl->(ansicolor => 256);
         like "@out", qr/\e\[38;5;/, '256';
         unlike "@out", qr/\e\[38;2;/, '256: not 24bit';
+        # one sequence for a token, as in 24bit: skylighting gives the
+        # color and the attributes in sequences of their own.  A reset,
+        # which ends a token, can be before it.
+        unlike "@out", qr/\e\[(?!0?m)[\d;]+m\e\[[\d;]+m/, '256: one sequence';
         is_deeply [ map { $plain->($_) } @out ], [ map { $_->[1] } @code ],
             '256: the text is the same';
 

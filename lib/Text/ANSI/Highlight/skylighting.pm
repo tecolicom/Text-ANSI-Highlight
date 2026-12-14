@@ -162,11 +162,15 @@ sub markdown { 1 }
 # The sequences of skylighting which do nothing: \e[22;23;24m after
 # every reset, and a reset where there is no color to reset, at the
 # top of a line or after another reset, with text between them or not.
-# skylighting resets after every word, colored or not.
+# skylighting resets after every word, colored or not.  The sequences
+# next to each other are put in one, as skylighting gives them in 24bit
+# colors: in 256 colors, the color and the attributes are in sequences
+# of their own.  A reset is not put in the next one: it ends a token.
 sub clean {
     local $_ = shift;
     s/\e\[0m\K\e\[22;23;24m//g;
     1 while s/(?:^|\e\[0m)[^\e\n]*\K\e\[0m//mg;
+    1 while s/\e\[(?!0m)([\d;]+)m\e\[([\d;]+)m/\e[$1;$2m/g;
     $_;
 }
 
