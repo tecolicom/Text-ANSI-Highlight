@@ -50,6 +50,8 @@ subtest 'the style' => sub {
     like $style->(undef, 'light'), qr/ajisai\.theme\z/, 'light: ajisai';
     like $style->(undef), qr/ajisai\.theme\z/, 'no mode: ajisai';
     is $style->('haddock', 'dark'), 'haddock', 'a style in dark';
+    like $style->(undef, 'dark', 16), qr/ajisai\.theme\z/, 'dark in 16 colors: ajisai';
+    like $style->(undef, 'dark', 256), qr/hydrangea\.theme\z/, 'dark in 256 colors: hydrangea';
 };
 
 my @yaml = ([ yaml => "name: install tools # c\n" ]);
@@ -65,17 +67,21 @@ for my $name (grep { /pandoc|skylighting/ } @highlighter) {
                 local $ENV{TERM_BGCOLOR} = '#FFFFFF';
                 map { $hl->($n, style => $_) } qw(hydrangea ajisai haddock);
             };
-            isnt $dark, $ajisai, "$n: dark is not ajisai";
+            isnt $dark, $ajisai, "$n: hydrangea is not ajisai";
+            # in 16 colors, those of the terminal, which are for its
+            # background: ajisai on either
+            my $default_dark = $n eq '16' ? $ajisai : $dark;
             {
                 local $ENV{TERM_BGCOLOR} = '#282C34';
-                is $hl->($n), $dark, "$n: dark by TERM_BGCOLOR: dark";
+                is $hl->($n), $default_dark, "$n: dark by TERM_BGCOLOR";
                 is $hl->($n, mode => 'light'), $ajisai, "$n: mode => light wins";
                 is $hl->($n, style => 'haddock'), $haddock, "$n: a style in dark";
             }
             {
                 local $ENV{TERM_BGCOLOR} = '#FFFFFF';
                 is $hl->($n), $ajisai, "$n: light: ajisai";
-                is $hl->($n, mode => 'dark'), $dark, "$n: mode => dark: dark";
+                is $hl->($n, mode => 'dark'), $default_dark, "$n: mode => dark";
+                is $hl->($n, mode => 'dark', style => 'hydrangea'), $dark, "$n: hydrangea when it is given";
             }
             is $hl->($n), $ajisai, "$n: no TERM_BGCOLOR: ajisai";
         }

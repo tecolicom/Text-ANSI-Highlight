@@ -53,10 +53,13 @@ sub theme {
 
 # The style to give to the command: the default one of the mode (light
 # or dark) without a style, and the theme file for a style of this
-# module
+# module.  In 16 colors, the default is that of light on either: they
+# are the colors of the terminal, which are for its background, and the
+# light colors of the style for dark are all gray in them.
 sub style {
-    my($style, $mode) = @_;
-    $style //= ($mode // '') eq 'dark' ? $DEFAULT_DARK_STYLE : $DEFAULT_STYLE;
+    my($style, $mode, $ansicolor) = @_;
+    $style //= (($mode // '') eq 'dark' and ($ansicolor // '') ne '16')
+        ? $DEFAULT_DARK_STYLE : $DEFAULT_STYLE;
     theme($style) // $style;
 }
 
@@ -64,7 +67,7 @@ sub style {
 sub style_is_file { $_[0] =~ m{[/.]} or -f $_[0] }
 
 sub style_option {
-    my $style = style($STYLE, $MODE);
+    my $style = style($STYLE, $MODE, $ANSICOLOR);
     style_is_file($style) ? ('-t', $style) : ('-S', $style);
 }
 

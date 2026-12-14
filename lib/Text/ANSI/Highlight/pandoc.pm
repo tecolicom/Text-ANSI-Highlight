@@ -49,7 +49,7 @@ sub run {
     $format //= 'ansi';
     $format eq 'ansi'
         or return Text::ANSI::Highlight::run([ @COMMAND, -t => $format ], $input);
-    my $style = Text::ANSI::Highlight::skylighting::style($STYLE, $MODE);
+    my $style = Text::ANSI::Highlight::skylighting::style($STYLE, $MODE, $ANSICOLOR);
     for my $option (@STYLE_OPTION) {
         my $out = Text::ANSI::Highlight::run(
             [ @COMMAND, -t => 'ansi', "$option=$style" ], $input) // next;

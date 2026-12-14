@@ -663,8 +663,13 @@ C<ajisai>, in any number of colors.
 
 On a dark background, the style is C<hydrangea> by default, the
 English name of C<ajisai>: it is C<ajisai> in light colors, whose
-luminance is 80 with the hue kept, and has no background.  The
-background is dark when C<mode> of B<new> says so, or, without it,
+luminance is 80 with the hue kept, and has no background.
+
+In 16 colors, it is C<ajisai> on either background: they are the
+colors of the terminal, which are for its background, and the light
+colors of C<hydrangea> are all gray in them.
+
+The background is dark when C<mode> of B<new> says so, or, without it,
 when the luminance of C<TERM_BGCOLOR> is under 50: C<#RRGGBB>,
 C<#RGB>, C<R,G,B> or C<555> of the 216 colors, as
 L<Getopt::EX::termcolor> takes it, which can set it in the startup

@@ -104,8 +104,13 @@ is given by its name, or by a file.
 
     On a dark background, the style is `hydrangea` by default, the
     English name of `ajisai`: it is `ajisai` in light colors, whose
-    luminance is 80 with the hue kept, and has no background.  The
-    background is dark when `mode` of **new** says so, or, without it,
+    luminance is 80 with the hue kept, and has no background.
+
+    In 16 colors, it is `ajisai` on either background: they are the
+    colors of the terminal, which are for its background, and the light
+    colors of `hydrangea` are all gray in them.
+
+    The background is dark when `mode` of **new** says so, or, without it,
     when the luminance of `TERM_BGCOLOR` is under 50: `#RRGGBB`,
     `#RGB`, `R,G,B` or `555` of the 216 colors, as
     [Getopt::EX::termcolor](https://metacpan.org/pod/Getopt%3A%3AEX%3A%3Atermcolor) takes it, which can set it in the startup
