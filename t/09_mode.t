@@ -82,4 +82,20 @@ for my $name (grep { /pandoc|skylighting/ } @highlighter) {
     };
 }
 
+# The command
+SKIP: {
+    skip 'pandoc is not installed', 2 unless grep { $_ eq 'pandoc' } @highlighter;
+    require File::Spec;
+    require File::Temp;
+    my $lib = File::Spec->rel2abs('lib');
+    my $cmd = qq{$^X -I"$lib" } . File::Spec->rel2abs('script/ansihighlight');
+    my $c = File::Temp->new(SUFFIX => '.c');
+    print $c "int x = 1; /* c */\n";
+    $c->flush;
+    isnt `$cmd -w pandoc --ansicolor=24bit --mode=dark $c`,
+         `$cmd -w pandoc --ansicolor=24bit --mode=light $c`, '--mode';
+    system("$cmd --mode=gray $c >/dev/null 2>&1");
+    is $? >> 8, 2, '--mode=gray is an error';
+}
+
 done_testing;
