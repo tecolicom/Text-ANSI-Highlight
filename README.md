@@ -102,13 +102,26 @@ is given by its name, or by a file.
     of C), hard to read on a light background.  They are magenta in
     `ajisai`, in any number of colors.
 
+    On a dark background, the style is `hydrangea` by default, the
+    English name of `ajisai`: it is `ajisai` in light colors, whose
+    luminance is 80 with the hue kept, and has no background.  The
+    background is dark when `mode` of **new** says so, or, without it,
+    when the luminance of `TERM_BGCOLOR` is under 50: `#RRGGBB`,
+    `#RGB`, `R,G,B` or `555` of the 216 colors, as
+    [Getopt::EX::termcolor](https://metacpan.org/pod/Getopt%3A%3AEX%3A%3Atermcolor) takes it, which can set it in the startup
+    file of the shell:
+
+        export TERM_BGCOLOR=`perl -MGetopt::EX::termcolor=bgcolor -e bgcolor`
+
+    A style which is given is used on either background.
+
     The styles of `pandoc` are `pygments`, `haddock`, `tango`,
     `kate`, `espresso`, `zenburn`, `breezedark` and `monochrome`
     (`pandoc --list-highlight-styles`).  `haddock` has fewer colors.
     Some of them have a background color.  A file is a theme of KDE, in
     JSON, as `pandoc --print-highlight-style=haddock` prints; that of
     `ajisai` is `theme/ajisai.theme` in the share directory of this
-    distribution.
+    distribution, and that of `hydrangea` is `theme/hydrangea.theme`.
 
 - **sourcehighlight**
 
@@ -155,7 +168,7 @@ module for a block of your own is found when it is in a directory of
 # METHODS
 
 - **new**(_name_)
-- **new**(**with** => _name_, **style** => _style_, **background** => 0, **ansicolor** => _colors_)
+- **new**(**with** => _name_, **style** => _style_, **background** => 0, **ansicolor** => _colors_, **mode** => _mode_)
 
     Make an object which colors with the highlighter of the name, or of
     the short name (`gnu`, `sky`).  The
@@ -182,6 +195,11 @@ module for a block of your own is found when it is in a directory of
     the colors are 256, or 24bit for a terminal which has them, as
     [Term::ANSIColor::Concise](https://metacpan.org/pod/Term%3A%3AANSIColor%3A%3AConcise) tells (`COLORTERM=truecolor`).  See
     ["COLORS"](#colors).  It dies for another value.
+
+    `mode` is the background, `light` or `dark`, which tells the
+    default style of `pandoc` and `skylighting`: `ajisai` or
+    `hydrangea`.  Without it, it is that of `TERM_BGCOLOR`, and light
+    without that.  See ["STYLES"](#styles).  It dies for another value.
 
 - **highlighter**(_name_)
 

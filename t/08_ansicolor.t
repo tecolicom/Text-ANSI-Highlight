@@ -4,7 +4,7 @@ use utf8;
 
 # The colors are those of the terminal of the test, not of the one
 # which runs it
-BEGIN { delete @ENV{qw(COLORTERM ANSICOLOR_RGB24)} }
+BEGIN { delete @ENV{qw(COLORTERM ANSICOLOR_RGB24 TERM_BGCOLOR)} }
 
 use Test::More 0.98;
 

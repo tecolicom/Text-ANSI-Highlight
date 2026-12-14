@@ -1,6 +1,11 @@
 use v5.16;
 use warnings;
 use utf8;
+
+# The background is that of the test, not of the terminal which runs
+# it: the default style is ajisai on a light one
+BEGIN { delete $ENV{TERM_BGCOLOR} }
+
 use Test::More 0.98;
 use File::Temp qw(tempdir);
 use File::Spec;

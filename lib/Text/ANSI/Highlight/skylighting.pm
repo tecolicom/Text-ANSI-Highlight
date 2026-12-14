@@ -29,10 +29,19 @@ sub color_option {
 our $STYLE;
 our $DEFAULT_STYLE = 'ajisai';
 
+# The background: light or dark.  The default style of pandoc and
+# skylighting is hydrangea on a dark one.  Set by
+# Text::ANSI::Highlight for a call.
+our $MODE;
+our $DEFAULT_DARK_STYLE = 'hydrangea';
+
 # The styles of this module are the theme files in the directory theme
 # of its share directory: ajisai is pygments without the colors which
-# are yellow in the 16 colors of the terminal.  The theme file of a
-# style of this module, or undef
+# are yellow in the 16 colors of the terminal.  hydrangea, the English
+# name of ajisai, is ajisai in light colors, for a dark background: the
+# luminance of each color is 80, the hue kept (=y80 of
+# Term::ANSIColor::Concise).  The theme file of a style of this module,
+# or undef
 sub theme {
     my $name = shift;
     return undef if $name =~ m{[/.]};
@@ -42,10 +51,12 @@ sub theme {
     defined $file && -f $file ? $file : undef;
 }
 
-# The style to give to the command: the default one without a style,
-# and the theme file for a style of this module
+# The style to give to the command: the default one of the mode (light
+# or dark) without a style, and the theme file for a style of this
+# module
 sub style {
-    my $style = shift // $DEFAULT_STYLE;
+    my($style, $mode) = @_;
+    $style //= ($mode // '') eq 'dark' ? $DEFAULT_DARK_STYLE : $DEFAULT_STYLE;
     theme($style) // $style;
 }
 
@@ -53,7 +64,7 @@ sub style {
 sub style_is_file { $_[0] =~ m{[/.]} or -f $_[0] }
 
 sub style_option {
-    my $style = style($STYLE);
+    my $style = style($STYLE, $MODE);
     style_is_file($style) ? ('-t', $style) : ('-S', $style);
 }
 
@@ -81,7 +92,7 @@ our %TOKEN = qw(
 # A theme file is read, and a style of pandoc is printed by it.
 my %SPEC;
 sub theme_spec {
-    my $style = style(shift);
+    my $style = style(@_);
     $SPEC{$style} //= do {
         my $json = style_is_file($style)
             # not by <>: ARGV is that of the program

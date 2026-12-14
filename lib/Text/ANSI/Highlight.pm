@@ -93,6 +93,11 @@ sub new {
     my $ansicolor = delete $arg{ansicolor};
     croak "$ansicolor: invalid ansicolor"
         if defined $ansicolor and $ansicolor !~ /\A(?:16|256|24bit)\z/;
+    # mode: light or dark, the background, or undef for that of
+    # TERM_BGCOLOR
+    my $mode = delete $arg{mode};
+    croak "$mode: invalid mode"
+        if defined $mode and $mode !~ /\A(?:light|dark)\z/;
     $name = $HIGHLIGHTER if not defined $name or $name eq '';
     $name = $SHORT{$name} // $name;
     croak join(', ', sort keys %arg) . ': unknown parameter' if %arg;
@@ -104,22 +109,42 @@ sub new {
         croak "$name: no such highlighter";
     }
     bless { name => $name, module => $module, style => $style,
-            background => $background, ansicolor => $ansicolor }, $class;
+            background => $background, ansicolor => $ansicolor,
+            mode => $mode }, $class;
 }
 
 sub name      { $_[0]{name} }
 sub style     { $_[0]{style} }
 sub ansicolor { $_[0]{ansicolor} }
+sub mode      { $_[0]{mode} }
 
-# The functions of the highlighter.  The style and the number of
-# colors are given in the variables $STYLE and $ANSICOLOR of its
-# package, for the time of the call: the highlighter makes the options
-# of its command from them.
+# The background of the terminal, light or dark, by TERM_BGCOLOR: dark
+# when its luminance is under 50.  The forms and the luminance are
+# those of Getopt::EX::termcolor: #RRGGBB (# can be left out), #RGB,
+# R,G,B and 555 of the 216 colors.  Light without it, or for a form
+# which is not one of them.
+sub background_mode {
+    my $bg = $ENV{TERM_BGCOLOR} // '';
+    my @rgb =
+        $bg =~ /\A#?([\da-f]{2})([\da-f]{2})([\da-f]{2})\z/i ? map { hex } $1, $2, $3
+      : $bg =~ /\A#([\da-f])([\da-f])([\da-f])\z/i         ? map { 0x11 * hex } $1, $2, $3
+      : $bg =~ /\A([0-5])([0-5])([0-5])\z/                 ? map { 0x33 * $_ } $1, $2, $3
+      : $bg =~ /\A(\d+),(\d+),(\d+)\z/                     ? ($1, $2, $3)
+      : return 'light';
+    use integer;
+    ($rgb[0] * 30 + $rgb[1] * 59 + $rgb[2] * 11) / 255 < 50 ? 'dark' : 'light';
+}
+
+# The functions of the highlighter.  The style, the number of colors
+# and the mode are given in the variables $STYLE, $ANSICOLOR and $MODE
+# of its package, for the time of the call: the highlighter makes the
+# options of its command from them.
 sub _call {
     my($obj, $func) = splice @_, 0, 2;
     no strict 'refs';
     local ${"$obj->{module}::STYLE"} = $obj->{style};
     local ${"$obj->{module}::ANSICOLOR"} = $obj->{ansicolor};
+    local ${"$obj->{module}::MODE"} = $obj->{mode} // background_mode();
     $obj->{module}->can($func)->(@_);
 }
 
@@ -636,13 +661,26 @@ the attributes (a value of YAML) and of the preprocessor (C<#include>
 of C), hard to read on a light background.  They are magenta in
 C<ajisai>, in any number of colors.
 
+On a dark background, the style is C<hydrangea> by default, the
+English name of C<ajisai>: it is C<ajisai> in light colors, whose
+luminance is 80 with the hue kept, and has no background.  The
+background is dark when C<mode> of B<new> says so, or, without it,
+when the luminance of C<TERM_BGCOLOR> is under 50: C<#RRGGBB>,
+C<#RGB>, C<R,G,B> or C<555> of the 216 colors, as
+L<Getopt::EX::termcolor> takes it, which can set it in the startup
+file of the shell:
+
+    export TERM_BGCOLOR=`perl -MGetopt::EX::termcolor=bgcolor -e bgcolor`
+
+A style which is given is used on either background.
+
 The styles of C<pandoc> are C<pygments>, C<haddock>, C<tango>,
 C<kate>, C<espresso>, C<zenburn>, C<breezedark> and C<monochrome>
 (C<pandoc --list-highlight-styles>).  C<haddock> has fewer colors.
 Some of them have a background color.  A file is a theme of KDE, in
 JSON, as C<pandoc --print-highlight-style=haddock> prints; that of
 C<ajisai> is F<theme/ajisai.theme> in the share directory of this
-distribution.
+distribution, and that of C<hydrangea> is F<theme/hydrangea.theme>.
 
 =item B<sourcehighlight>
 
@@ -694,7 +732,7 @@ C<@INC>.
 
 =item B<new>(I<name>)
 
-=item B<new>(B<with> => I<name>, B<style> => I<style>, B<background> => 0, B<ansicolor> => I<colors>)
+=item B<new>(B<with> => I<name>, B<style> => I<style>, B<background> => 0, B<ansicolor> => I<colors>, B<mode> => I<mode>)
 
 Make an object which colors with the highlighter of the name, or of
 the short name (C<gnu>, C<sky>).  The
@@ -721,6 +759,11 @@ C<16>, C<256> or C<24bit>, as the option of L<greple>.  Without it,
 the colors are 256, or 24bit for a terminal which has them, as
 L<Term::ANSIColor::Concise> tells (C<COLORTERM=truecolor>).  See
 L</COLORS>.  It dies for another value.
+
+C<mode> is the background, C<light> or C<dark>, which tells the
+default style of C<pandoc> and C<skylighting>: C<ajisai> or
+C<hydrangea>.  Without it, it is that of C<TERM_BGCOLOR>, and light
+without that.  See L</STYLES>.  It dies for another value.
 
 =item B<highlighter>(I<name>)
 

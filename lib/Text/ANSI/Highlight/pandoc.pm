@@ -38,6 +38,10 @@ my @STYLE_OPTION = qw(--syntax-highlighting --highlight-style);
 # call.
 our $ANSICOLOR;
 
+# The background: light or dark, which tells the default style.  Set
+# by Text::ANSI::Highlight for a call.
+our $MODE;
+
 # Run pandoc for the terminal (ansi), with the style, or for HTML,
 # whose colors are not those of pandoc
 sub run {
@@ -45,7 +49,7 @@ sub run {
     $format //= 'ansi';
     $format eq 'ansi'
         or return Text::ANSI::Highlight::run([ @COMMAND, -t => $format ], $input);
-    my $style = Text::ANSI::Highlight::skylighting::style($STYLE);
+    my $style = Text::ANSI::Highlight::skylighting::style($STYLE, $MODE);
     for my $option (@STYLE_OPTION) {
         my $out = Text::ANSI::Highlight::run(
             [ @COMMAND, -t => 'ansi', "$option=$style" ], $input) // next;
@@ -94,7 +98,7 @@ sub _ansi {
 sub _html {
     my($input, $n) = @_;
     my @none = (undef) x $n;
-    my $spec = Text::ANSI::Highlight::skylighting::theme_spec($STYLE)
+    my $spec = Text::ANSI::Highlight::skylighting::theme_spec($STYLE, $MODE)
         // return @none;
     my $out = run($input, 'html') // return @none;
     my @code = $out =~ m{<code\b[^>]*>(.*?)</code>}sg;
