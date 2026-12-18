@@ -23,7 +23,7 @@ Text::ANSI::Highlight - syntax highlight for the terminal, by a highlighter of y
 
 # VERSION
 
-Version 0.05
+Version 0.06
 
 # DESCRIPTION
 
